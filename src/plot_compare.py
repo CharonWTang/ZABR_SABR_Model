@@ -2,6 +2,14 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 
+def trapezoid_integral(y, x):
+    """Integrate with the NumPy API available in the current environment."""
+    integrator = getattr(np, "trapezoid", None)
+    if integrator is None:
+        integrator = np.trapz
+    return integrator(y, x)
+
+
 def _analytic_supported(params, model_name):
     if model_name not in ("ZABRSim", "SABRSim"):
         return False
@@ -302,6 +310,7 @@ def plot_mc_vs_analytic_density(
     bins=150,
     figsize=(10, 5.5),
     title=None,
+    analytic_label="Analytical approximation",
     show=True,
 ):
     """Plot a Monte Carlo terminal distribution against an analytic density.
@@ -353,7 +362,7 @@ def plot_mc_vs_analytic_density(
         analytic_density,
         "--",
         linewidth=2.2,
-        label="Analytical approximation",
+        label=analytic_label,
     )
     if atom_mass > 0:
         ax.axvline(
@@ -373,7 +382,9 @@ def plot_mc_vs_analytic_density(
     diagnostics = {
         "mc_continuous_mass_in_displayed_range": float(np.sum(mc_density * widths)),
         "mc_boundary_atom": atom_mass,
-        "analytic_continuous_mass_on_grid": float(np.trapezoid(analytic_density, analytic_grid)),
+        "analytic_continuous_mass_on_grid": float(
+            trapezoid_integral(analytic_density, analytic_grid)
+        ),
         "analytic_min_density": float(np.min(analytic_density)),
     }
     if show:
@@ -411,7 +422,7 @@ def plot_sabr_distribution(
 
         analytic = ZABRAnalytic(params)
         asset_grid, density = analytic.terminal_density_grid(n_strikes=n_strikes)
-        continuous_mass = float(np.trapezoid(density, asset_grid))
+        continuous_mass = float(trapezoid_integral(density, asset_grid))
         diagnostics = {
             "source": source,
             "continuous_mass_on_grid": continuous_mass,
